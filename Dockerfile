@@ -15,11 +15,15 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY agent.py .
 
-# Downloaded plugins are stored here; mount a volume to persist them
-# across restarts and avoid re-downloading on every start.
+# Downloaded plugins are stored here. Deliberately NO `VOLUME ["/app/plugins"]`:
+# the container runs as a Swarm *service*, and a VOLUME declaration makes Docker
+# create a fresh anonymous volume on every task start. Swarm drops it with the
+# task only on a clean removal — after a rollout or node reboot they stay behind
+# as orphans (17 dead volumes on docker13, 28.11.2026). The path needs no
+# persistence at all: sync_plugins() re-fetches every plugin from the server on
+# each start (GET /plugins, /plugins/<name>). Anyone who does want a persistent
+# plugin dir mounts an explicit volume (see docker-compose.yml).
 RUN mkdir -p plugins
-
-VOLUME ["/app/plugins"]
 
 # All config is passed at runtime — never bake credentials into the image.
 # Required: PYMON_SERVER, PYMON_AGENTID, PYMON_API_KEY
