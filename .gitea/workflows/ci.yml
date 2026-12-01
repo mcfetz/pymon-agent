@@ -15,5 +15,19 @@ jobs:
       - name: Syntaxpruefung
         run: |
           set -euo pipefail
-          python3 -m compileall -q agent.py plugins
-          echo "compileall ok"
+          sh -n docker-entrypoint.sh
+          python3 -m compileall -q deploy
+          echo "syntax ok"
+
+      # agent.py ist kanonisch in pymon-server (der Server hasht und liefert sie unter
+      # GET /agent/download aus), das Image holt sie beim Container-Start. Eine Kopie hier lief
+      # zuletzt drei Monate lang still auseinander (Karte t_eba50359) — dieser Check haelt sie
+      # draussen, damit die Doppelung nicht zurueckkommt.
+      - name: agent.py gehoert nicht ins Repo
+        run: |
+          set -euo pipefail
+          if [ -e agent.py ]; then
+            echo "agent.py liegt wieder im Repo — kanonisch ist pymon-server/agent.py" >&2
+            exit 1
+          fi
+          echo "ok: keine agent.py-Kopie im Repo"

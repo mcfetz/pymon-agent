@@ -13,7 +13,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY agent.py .
+# agent.py liegt bewusst NICHT im Repo/Image: kanonisch ist pymon-server/agent.py — der Server
+# hasht sie (GET /agent/version) und liefert sie aus (GET /agent/download), jeder Agent zieht sie
+# per Selbst-Update. Eine Kopie hier ist zuletzt drei Monate lang still auseinandergelaufen
+# (Karte t_eba50359). docker-entrypoint.sh holt sie deshalb beim Container-Start.
 
 # Downloaded plugins are stored here. Deliberately NO `VOLUME ["/app/plugins"]`:
 # the container runs as a Swarm *service*, and a VOLUME declaration makes Docker
